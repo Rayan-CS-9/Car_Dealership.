@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+{% block title %}{{ t.page_title_sales }}{% endblock %}
+
+{% block content %}
+  <section class="page-head">
+    <div class="container page-head-row">
+      <div>
+        <h1>{{ t.sales_title }}</h1>
+        <p class="section-sub">{{ t.sales_sub }}</p>
+      </div>
+      {% if available_cars %}
+      <button type="button" class="btn btn-primary" data-open-modal="sellModal">{{ t.nav_sell_cta }}</button>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="section section-tight">
+    <div class="container">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">{{ t.kpi_available }}</div>
+          <div class="kpi-value num">{{ kpis.available_cars }}</div>
+          <div class="kpi-meta num">{{ kpis.sold_cars }} {{ t.kpi_sold }}</div>
+        </div>
+        <div class="kpi-card is-accent">
+          <div class="kpi-label">{{ t.kpi_revenue }}</div>
+          <div class="kpi-value num">{{ format_sar(kpis.total_revenue) }}</div>
+          <div class="kpi-meta">{{ t.currency }}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">{{ t.kpi_collected }}</div>
+          <div class="kpi-value num">{{ format_sar(kpis.total_collected) }}</div>
+          <div class="kpi-meta">{{ t.currency }}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">{{ t.kpi_balance }}</div>
+          <div class="kpi-value num">{{ format_sar(kpis.outstanding) }}</div>
+          <div class="kpi-meta">{{ t.currency }}</div>
+        </div>
+      </div>
+
+      <!-- Sales Ledger Table -->
+      <div class="panel" style="margin-block-end: 28px;">
+        <div class="panel-head">
+          <div>
+            <h2>{{ t.nav_sales }}</h2>
+          </div>
+        </div>
+
+        {% if sales_list %}
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="{{ t.nav_sales }}">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>{{ t.sale_id }}</th>
+                <th>{{ t.col_vehicle }}</th>
+                <th>{{ t.col_customer }}</th>
+                <th>{{ t.col_employee }}</th>
+                <th>{{ t.col_date }}</th>
+                <th class="num">{{ t.col_total }}</th>
+                <th class="num">{{ t.col_paid }}</th>
+                <th class="num">{{ t.col_balance }}</th>
+                <th>{{ t.col_actions }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for s in sales_list %}
+              <tr>
+                <th class="num">#{{ s.sale_id }}</th>
+                <td data-label="{{ t.col_vehicle }}">
+                  <strong><bdi>{{ s.brand }} {{ s.model }}</bdi></strong>
+                  <span class="cell-sub num">{{ s.year }}</span>
+                </td>
+                <td data-label="{{ t.col_customer }}">
+                  <span>{{ t_name(s.customer_name) }}</span>
+                  <span class="cell-sub num"><bdi>{{ s.customer_phone }}</bdi></span>
+                </td>
+                <td data-label="{{ t.col_employee }}">{{ t_name(s.employee_name) }}</td>
+                <td data-label="{{ t.col_date }}" class="num"><bdi>{{ s.sale_date }}</bdi></td>
+                <td data-label="{{ t.col_total }}" class="num">{{ format_sar(s.total) }} {{ t.currency }}</td>
+                <td data-label="{{ t.col_paid }}" class="num">{{ format_sar(s.paid_amount) }} {{ t.currency }}</td>
+                <td data-label="{{ t.col_balance }}" class="num">
+                  {% if s.balance_due <= 0 %}
+                  <span class="status-cell is-ok">{{ t.settled }}</span>
+                  {% else %}
+                  <span class="status-cell is-warn">{{ format_sar(s.balance_due) }} {{ t.currency }}</span>
+                  {% endif %}
+                </td>
+                <td data-label="{{ t.col_actions }}">
+                  <div class="cell-actions">
+                    {% if s.balance_due > 0 %}
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-sm"
+                      data-open-modal="paymentModal"
+                      data-sale-id="{{ s.sale_id }}"
+                      data-sale-balance="{{ s.balance_due }}"
+                    >{{ t.add_payment }}</button>
+                    {% endif %}
+                    <button
+                      type="button"
+                      class="btn btn-danger btn-sm"
+                      data-open-modal="voidModal"
+                      data-sale-id="{{ s.sale_id }}"
+                      data-sale-summary="#{{ s.sale_id }} — {{ s.brand }} {{ s.model }} ({{ s.year }})"
+                    >{{ t.void_sale }}</button>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="empty-state">{{ t.empty_sales }}</div>
+        {% endif %}
+      </div>
+
+      <!-- Payments Receipts Table -->
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>{{ t.payments_title }}</h2>
+            <p>{{ t.payments_sub }}</p>
+          </div>
+        </div>
+
+        {% if payments_list %}
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="{{ t.payments_title }}">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>{{ t.col_receipt }}</th>
+                <th>{{ t.sale_id }}</th>
+                <th>{{ t.col_vehicle }}</th>
+                <th>{{ t.col_customer }}</th>
+                <th>{{ t.col_method }}</th>
+                <th>{{ t.col_date }}</th>
+                <th class="num">{{ t.col_amount }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in payments_list %}
+              <tr>
+                <th class="num">PAY-{{ '%03d'|format(p.payment_id) }}</th>
+                <td data-label="{{ t.sale_id }}" class="num">#{{ p.sale_id }}</td>
+                <td data-label="{{ t.col_vehicle }}"><bdi>{{ p.brand }} {{ p.model }} {{ p.year }}</bdi></td>
+                <td data-label="{{ t.col_customer }}">{{ t_name(p.customer_name) }}</td>
+                <td data-label="{{ t.col_method }}">{{ t['method_' + p.method] }}</td>
+                <td data-label="{{ t.col_date }}" class="num"><bdi>{{ p.pay_date }}</bdi></td>
+                <td data-label="{{ t.col_amount }}" class="num"><strong>{{ format_sar(p.amount) }} {{ t.currency }}</strong></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="empty-state">{{ t.empty_sales }}</div>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+{% endblock %}
+
+{% block modals %}
+  <!-- Add Installment Payment Modal -->
+  <dialog id="paymentModal" class="modal" closedby="any" aria-labelledby="paymentModalTitle">
+    <form method="post" action="{{ url_for('action_add_payment') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="sale_id" value="">
+      <div class="modal-head">
+        <div>
+          <h2 id="paymentModalTitle">{{ t.modal_payment_title }} <span class="num" data-payment-sale-label></span></h2>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal aria-label="{{ t.cancel }}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-grid-2">
+          <div class="field">
+            <label for="pay_amount">{{ t.col_amount }} ({{ t.currency }})</label>
+            <input id="pay_amount" name="amount" type="number" min="500" step="500" class="input input-ltr num" required>
+          </div>
+          <div class="field">
+            <label for="pay_method">{{ t.field_method }}</label>
+            <select id="pay_method" name="method" class="select" required>
+              <option value="Bank Transfer">{{ t['method_Bank Transfer'] }}</option>
+              <option value="Cash">{{ t.method_Cash }}</option>
+              <option value="Card">{{ t.method_Card }}</option>
+              <option value="Financing">{{ t.method_Financing }}</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-secondary" data-close-modal>{{ t.cancel }}</button>
+        <button type="submit" class="btn btn-primary">{{ t.submit_payment }}</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Cancel Sale Confirmation Modal -->
+  <dialog id="voidModal" class="modal" closedby="any" aria-labelledby="voidModalTitle">
+    <form method="post" action="">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="modal-head">
+        <h2 id="voidModalTitle">{{ t.void_confirm_title }}</h2>
+        <button type="button" class="icon-btn" data-close-modal aria-label="{{ t.cancel }}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0; font-weight:600;" data-void-sale-label></p>
+        <p style="margin:0; color:var(--ink-secondary);">{{ t.void_confirm_body }}</p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-secondary" data-close-modal>{{ t.cancel }}</button>
+        <button type="submit" class="btn btn-danger">{{ t.confirm_void_btn }}</button>
+      </div>
+    </form>
+  </dialog>
+{% endblock %}

@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block title %}{{ t.page_title_inventory }}{% endblock %}
+
+{% block content %}
+  <section class="page-head">
+    <div class="container page-head-row">
+      <div>
+        <h1>{{ t.stock_title }}</h1>
+        <p class="section-sub">{{ t.stock_sub }}</p>
+      </div>
+      <button type="button" class="btn btn-primary" data-open-modal="carModal">{{ t.add_vehicle }}</button>
+    </div>
+  </section>
+
+  <section class="finder-band">
+    <div class="container">
+      <form class="finder-form" method="get" action="{{ url_for('inventory') }}">
+        <div class="field">
+          <label for="i_brand">{{ t.finder_brand }}</label>
+          <select id="i_brand" name="brand_id" class="select">
+            <option value="">{{ t.finder_all_brands }}</option>
+            {% for b in brands %}
+            <option value="{{ b.brand_id }}" {{ 'selected' if filters.brand_id == b.brand_id else '' }}>{{ b.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="i_status">{{ t.finder_status }}</label>
+          <select id="i_status" name="status" class="select">
+            <option value="">{{ t.finder_all_status }}</option>
+            <option value="Available" {{ 'selected' if filters.status == 'Available' else '' }}>{{ t.finder_available }}</option>
+            <option value="Sold" {{ 'selected' if filters.status == 'Sold' else '' }}>{{ t.finder_sold }}</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="i_q">{{ t.finder_search }}</label>
+          <input id="i_q" name="q" type="search" class="input" value="{{ filters.q }}" placeholder="{{ t.finder_search_ph }}">
+        </div>
+
+        <div class="field">
+          <label for="i_max">{{ t.finder_max_price }}</label>
+          <select id="i_max" name="max_price" class="select num">
+            <option value="">{{ t.finder_any_price }}</option>
+            <option value="120000" {{ 'selected' if filters.max_price == 120000 else '' }}>120,000 {{ t.currency }}</option>
+            <option value="250000" {{ 'selected' if filters.max_price == 250000 else '' }}>250,000 {{ t.currency }}</option>
+            <option value="370000" {{ 'selected' if filters.max_price == 370000 else '' }}>370,000 {{ t.currency }}</option>
+          </select>
+        </div>
+
+        <div class="finder-actions">
+          <button type="submit" class="btn btn-ink">{{ t.finder_submit }}</button>
+          {% if filters.brand_id or filters.status or filters.q or filters.max_price %}
+          <a class="btn btn-ghost" href="{{ url_for('inventory') }}">{{ t.finder_reset }}</a>
+          {% endif %}
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="section section-tight">
+    <div class="container">
+      {% if cars %}
+      <div class="car-grid">
+        {% for car in cars %}
+        <article class="car-card {{ 'is-sold' if car.status == 'Sold' else '' }}">
+          <div class="car-photo">
+            <img src="{{ url_for('static', filename='img/cars/' + car.image_file) }}" alt="{{ car.year }} {{ car.brand }} {{ car.model }}" width="960" height="600" loading="lazy" decoding="async">
+          </div>
+          <div class="car-body">
+            <div class="car-top">
+              <div class="car-title-wrap">
+                {% if car.brand_logo %}
+                <img class="car-brand-emblem {{ '' if car.brand == 'GMC' else 'brand-logo-mono' }}" src="{{ url_for('static', filename='img/brands/' + car.brand_logo) }}" alt="" width="20" height="18" loading="lazy">
+                {% endif %}
+                <h2 class="car-title"><bdi>{{ car.brand }} {{ car.model }} <span class="car-year num">{{ car.year }}</span></bdi></h2>
+              </div>
+              <span class="car-status status-{{ car.status|lower }}">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span>{{ t['vehicle_' + car.status|lower] }}</span>
+              </span>
+            </div>
+
+            <div class="car-specs">
+              <span>{{ t_body(car.body_type) }}</span>
+              <span>·</span>
+              <span><bdi>{{ car.engine_spec }}</bdi></span>
+              <span>·</span>
+              <span><bdi>{{ car.exterior_color }}</bdi></span>
+            </div>
+
+            <hr class="car-divider">
+
+            <div class="car-footer">
+              <div class="car-price">
+                <span class="price-val">{{ format_sar(car.price) }}</span>
+                <span class="price-cur">{{ t.currency }}</span>
+              </div>
+              <div class="car-actions">
+                {% if car.status == 'Available' %}
+                <button
+                  type="button"
+                  class="btn btn-primary btn-sm"
+                  data-open-modal="sellModal"
+                  data-car-id="{{ car.car_id }}"
+                  data-car-price="{{ car.price }}"
+                >
+                  {{ t.sell_this_car }}
+                </button>
+                <form method="post" action="{{ url_for('action_delete_car', car_id=car.car_id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <button type="submit" class="btn btn-ghost btn-sm">{{ t.delete_car }}</button>
+                </form>
+                {% else %}
+                <a class="btn btn-secondary btn-sm" href="{{ url_for('sales') }}">{{ t.nav_sales }}</a>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <p>{{ t.empty_cars }}</p>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}
+
+{% block modals %}
+  <dialog id="carModal" class="modal" closedby="any" aria-labelledby="carModalTitle">
+    <form method="post" action="{{ url_for('action_add_car') }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="modal-head">
+        <h2 id="carModalTitle">{{ t.modal_car_title }}</h2>
+        <button type="button" class="icon-btn" data-close-modal aria-label="{{ t.cancel }}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="car_photo">{{ t.field_photo }}</label>
+          <div class="upload-zone" data-upload-zone>
+            <input id="car_photo" name="image_file" type="file" accept="image/jpeg,image/png,image/webp" class="upload-input" data-upload-input>
+            <div class="upload-placeholder" data-upload-placeholder>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+                <circle cx="9" cy="10" r="1.5"></circle>
+                <path d="m21 15-5-5L5 19"></path>
+              </svg>
+              <span class="upload-title">{{ t.photo_drop_hint }}</span>
+              <span class="upload-sub">{{ t.photo_formats }}</span>
+            </div>
+            <div class="upload-preview" data-upload-preview hidden>
+              <img src="" alt="" data-upload-img>
+              <button type="button" class="btn btn-secondary btn-sm upload-clear" data-upload-clear>{{ t.photo_clear }}</button>
+            </div>
+          </div>
+        </div>
+        <div class="modal-grid-2">
+          <div class="field">
+            <label for="car_brand">{{ t.field_brand }}</label>
+            <select id="car_brand" name="brand_id" class="select" required>
+              {% for b in brands %}
+              <option value="{{ b.brand_id }}">{{ b.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="car_model">{{ t.field_model }}</label>
+            <input id="car_model" name="model" type="text" class="input" placeholder="Prado" required>
+          </div>
+        </div>
+        <div class="modal-grid-2">
+          <div class="field">
+            <label for="car_year">{{ t.field_year }}</label>
+            <input id="car_year" name="year" type="number" min="1990" max="2030" value="2025" class="input input-ltr num" required>
+          </div>
+          <div class="field">
+            <label for="car_price">{{ t.field_price }}</label>
+            <input id="car_price" name="price" type="number" min="10000" step="1000" value="185000" class="input input-ltr num" required>
+          </div>
+        </div>
+        <div class="modal-grid-2">
+          <div class="field">
+            <label for="car_body">{{ t.field_body }}</label>
+            <select id="car_body" name="body_type" class="select">
+              <option value="Sedan">{{ t_body('Sedan') }}</option>
+              <option value="SUV">{{ t_body('SUV') }}</option>
+              <option value="Luxury">{{ t_body('Luxury') }}</option>
+              <option value="Off-Road">{{ t_body('Off-Road') }}</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="car_color">{{ t.field_color }}</label>
+            <input id="car_color" name="exterior_color" type="text" class="input" value="Pearl White">
+          </div>
+        </div>
+        <div class="field">
+          <label for="car_engine">{{ t.field_engine }}</label>
+          <input id="car_engine" name="engine_spec" type="text" class="input" value="2.4L Turbo · 278 hp">
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-secondary" data-close-modal>{{ t.cancel }}</button>
+        <button type="submit" class="btn btn-primary">{{ t.submit_car }}</button>
+      </div>
+    </form>
+  </dialog>
+{% endblock %}

@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}{{ t.page_title_people }}{% endblock %}
+
+{% block content %}
+  <section class="page-head">
+    <div class="container page-head-row">
+      <div>
+        <h1>{{ t.people_title }}</h1>
+        <p class="section-sub">{{ t.people_sub }}</p>
+      </div>
+      <div class="finder-actions">
+        <button type="button" class="btn btn-secondary" data-open-modal="employeeModal">{{ t.add_employee }}</button>
+        <button type="button" class="btn btn-primary" data-open-modal="customerModal">{{ t.add_customer }}</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-tight">
+    <div class="container two-col-ops">
+      <!-- Customers Directory -->
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>{{ t.customers_heading }}</h2>
+          </div>
+          <form method="get" action="{{ url_for('people') }}" style="display:flex; gap:8px; align-items:center;">
+            <label for="cust_q" class="sr-only">{{ t.search_phone }}</label>
+            <input id="cust_q" name="q" type="search" class="input" value="{{ search_q }}" placeholder="{{ t.search_phone_ph }}" style="inline-size:210px;">
+            <button type="submit" class="btn btn-ink btn-sm">{{ t.finder_submit }}</button>
+          </form>
+        </div>
+
+        {% if customers %}
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="{{ t.customers_heading }}">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>{{ t.col_name }}</th>
+                <th>{{ t.col_phone }}</th>
+                <th>{{ t.col_email }}</th>
+                <th class="num">{{ t.col_purchases }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for cu in customers %}
+              <tr>
+                <th>{{ t_name(cu.name) }}</th>
+                <td data-label="{{ t.col_phone }}" class="num"><bdi>{{ cu.phone }}</bdi></td>
+                <td data-label="{{ t.col_email }}"><bdi>{{ cu.email or '—' }}</bdi></td>
+                <td data-label="{{ t.col_purchases }}" class="num">
+                  {{ cu.purchases }}
+                  {% if cu.total_spent > 0 %}
+                  <span class="cell-sub">{{ format_sar(cu.total_spent) }} {{ t.currency }}</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="empty-state">{{ t.empty_customers }}</div>
+        {% endif %}
+      </div>
+
+      <!-- Showroom Employees (Disjoint Specialization: Salesperson / Manager) -->
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>{{ t.employees_heading }}</h2>
+          </div>
+        </div>
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="{{ t.employees_heading }}">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>{{ t.col_name }}</th>
+                <th>{{ t.col_role }}</th>
+                <th class="num">{{ t.col_salary }}</th>
+                <th class="num">{{ t.col_deals }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for emp in employees %}
+              <tr>
+                <th>{{ t_name(emp.name) }}</th>
+                <td data-label="{{ t.col_role }}">{{ t['role_' + emp.role] }}</td>
+                <td data-label="{{ t.col_salary }}" class="num">{{ format_sar(emp.salary) }} {{ t.currency }}</td>
+                <td data-label="{{ t.col_deals }}" class="num">{{ emp.closed_sales }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+{% endblock %}
+
+{% block modals %}
+  <dialog id="customerModal" class="modal" closedby="any" aria-labelledby="customerModalTitle">
+    <form method="post" action="{{ url_for('action_add_customer') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="modal-head">
+        <h2 id="customerModalTitle">{{ t.modal_customer_title }}</h2>
+        <button type="button" class="icon-btn" data-close-modal aria-label="{{ t.cancel }}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="cu_name">{{ t.field_full_name }}</label>
+          <input id="cu_name" name="name" type="text" class="input" required>
+        </div>
+        <div class="modal-grid-2">
+          <div class="field">
+            <label for="cu_phone">{{ t.field_phone }}</label>
+            <input id="cu_phone" name="phone" type="tel" class="input input-ltr num" placeholder="0501234567" required>
+          </div>
+          <div class="field">
+            <label for="cu_email">{{ t.field_email }}</label>
+            <input id="cu_email" name="email" type="email" class="input input-ltr" placeholder="name@example.com">
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-secondary" data-close-modal>{{ t.cancel }}</button>
+        <button type="submit" class="btn btn-primary">{{ t.submit_customer }}</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="employeeModal" class="modal" closedby="any" aria-labelledby="employeeModalTitle">
+    <form method="post" action="{{ url_for('action_add_employee') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="modal-head">
+        <h2 id="employeeModalTitle">{{ t.modal_employee_title }}</h2>
+        <button type="button" class="icon-btn" data-close-modal aria-label="{{ t.cancel }}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="emp_name">{{ t.field_full_name }}</label>
+          <input id="emp_name" name="name" type="text" class="input" required>
+        </div>
+        <div class="modal-grid-2">
+          <div class="field">
+            <label for="emp_role">{{ t.field_role }}</label>
+            <select id="emp_role" name="role" class="select" required>
+              <option value="Salesperson">{{ t.role_Salesperson }}</option>
+              <option value="Manager">{{ t.role_Manager }}</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="emp_salary">{{ t.field_salary }}</label>
+            <input id="emp_salary" name="salary" type="number" min="0" step="500" value="7500" class="input input-ltr num" required>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-secondary" data-close-modal>{{ t.cancel }}</button>
+        <button type="submit" class="btn btn-primary">{{ t.submit_employee }}</button>
+      </div>
+    </form>
+  </dialog>
+{% endblock %}

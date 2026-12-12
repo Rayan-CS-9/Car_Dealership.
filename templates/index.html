@@ -1,0 +1,257 @@
+{% extends "base.html" %}
+{% block body_class %}is-hero-page{% endblock %}
+
+{% block content %}
+  <!-- Full-bleed Showroom Hero bleeding to y = 0 -->
+  <section class="hero">
+    <div class="hero-media">
+      <img src="{{ url_for('static', filename='img/cars/hero-showroom.jpg', v=2) }}" alt="2023 Honda Accord in Platinum White Pearl displayed in Al-Shaqra Motors showroom" width="1600" height="900" fetchpriority="high">
+    </div>
+    <div class="hero-scrim" aria-hidden="true"></div>
+    <div class="container">
+      <div class="hero-content">
+        <h1>{{ t.hero_title }}</h1>
+        <p class="hero-lead">{{ t.hero_sub }}</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" href="#showroom-stock">
+            <span>{{ t.hero_cta }}</span>
+            <svg class="icon-dir" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"></path></svg>
+          </a>
+          {% if available_cars %}
+          <button type="button" class="hero-link" data-open-modal="sellModal">{{ t.hero_secondary }}</button>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+  <div data-hero-sentinel aria-hidden="true"></div>
+
+  <!-- Quick Showroom Finder (cleanly below hero photo, zero overlap) -->
+  <section class="finder-band" aria-label="{{ t.finder_submit }}">
+    <div class="container">
+      <form class="finder-form" method="get" action="{{ url_for('home') }}#showroom-stock">
+        <div class="field">
+          <label for="f_brand">{{ t.finder_brand }}</label>
+          <select id="f_brand" name="brand_id" class="select">
+            <option value="">{{ t.finder_all_brands }}</option>
+            {% for b in brands %}
+            <option value="{{ b.brand_id }}" {{ 'selected' if filters.brand_id == b.brand_id else '' }}>{{ b.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="f_status">{{ t.finder_status }}</label>
+          <select id="f_status" name="status" class="select">
+            <option value="">{{ t.finder_all_status }}</option>
+            <option value="Available" {{ 'selected' if filters.status == 'Available' else '' }}>{{ t.finder_available }}</option>
+            <option value="Sold" {{ 'selected' if filters.status == 'Sold' else '' }}>{{ t.finder_sold }}</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="f_q">{{ t.finder_search }}</label>
+          <input id="f_q" name="q" type="search" class="input" value="{{ filters.q }}" placeholder="{{ t.finder_search_ph }}">
+        </div>
+
+        <div class="field">
+          <label for="f_max">{{ t.finder_max_price }}</label>
+          <select id="f_max" name="max_price" class="select num">
+            <option value="">{{ t.finder_any_price }}</option>
+            <option value="120000" {{ 'selected' if filters.max_price == 120000 else '' }}>120,000 {{ t.currency }}</option>
+            <option value="250000" {{ 'selected' if filters.max_price == 250000 else '' }}>250,000 {{ t.currency }}</option>
+            <option value="370000" {{ 'selected' if filters.max_price == 370000 else '' }}>370,000 {{ t.currency }}</option>
+          </select>
+        </div>
+
+        <div class="finder-actions">
+          <button type="submit" class="btn btn-ink">{{ t.finder_submit }}</button>
+          {% if filters.brand_id or filters.status or filters.q or filters.max_price %}
+          <a class="btn btn-ghost" href="{{ url_for('home') }}#showroom-stock">{{ t.finder_reset }}</a>
+          {% endif %}
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- Official Brand Marques -->
+  <section class="section section-tight">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <h2>{{ t.brands_title }}</h2>
+          <p class="section-sub">{{ t.brands_sub }}</p>
+        </div>
+      </div>
+
+      <div class="brands-grid">
+        {% for b in brands %}
+        <a class="brand-card {{ 'is-selected' if filters.brand_id == b.brand_id else '' }}" href="{{ url_for('home', brand_id=b.brand_id) }}#showroom-stock">
+          <span class="brand-logo-wrap">
+            {% if b.logo %}
+            <img class="{{ '' if b.name == 'GMC' else 'brand-logo-mono' }}" src="{{ url_for('static', filename='img/brands/' + b.logo) }}" alt="{{ b.name }} official emblem" loading="lazy">
+            {% else %}
+            <span>{{ b.name }}</span>
+            {% endif %}
+          </span>
+          <span class="brand-card-name"><bdi>{{ b.name }}</bdi></span>
+          <span class="brand-card-meta num">{{ b.available_cars }} {{ t.stock_count_avail }}</span>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- Live Showroom Inventory -->
+  <section id="showroom-stock" class="section section-alt">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <h2>{{ t.stock_title }}</h2>
+          <p class="section-sub">{{ t.stock_sub }}</p>
+        </div>
+        <a class="btn btn-secondary" href="{{ url_for('inventory') }}">
+          <span>{{ t.view_all_inventory }}</span>
+          <svg class="icon-dir" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"></path></svg>
+        </a>
+      </div>
+
+      {% if cars %}
+      <div class="car-grid">
+        {% for car in cars %}
+        <article class="car-card reveal {{ 'is-sold' if car.status == 'Sold' else '' }}">
+          <div class="car-photo">
+            <img src="{{ url_for('static', filename='img/cars/' + car.image_file) }}" alt="{{ car.year }} {{ car.brand }} {{ car.model }}" width="960" height="600" loading="lazy" decoding="async">
+          </div>
+          <div class="car-body">
+            <div class="car-top">
+              <div class="car-title-wrap">
+                {% if car.brand_logo %}
+                <img class="car-brand-emblem {{ '' if car.brand == 'GMC' else 'brand-logo-mono' }}" src="{{ url_for('static', filename='img/brands/' + car.brand_logo) }}" alt="" width="20" height="18" loading="lazy">
+                {% endif %}
+                <h3 class="car-title"><bdi>{{ car.brand }} {{ car.model }} <span class="car-year num">{{ car.year }}</span></bdi></h3>
+              </div>
+              <span class="car-status status-{{ car.status|lower }}">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span>{{ t['vehicle_' + car.status|lower] }}</span>
+              </span>
+            </div>
+
+            <div class="car-specs">
+              <span>{{ t_body(car.body_type) }}</span>
+              <span>·</span>
+              <span><bdi>{{ car.engine_spec }}</bdi></span>
+              <span>·</span>
+              <span class="num">{{ t.brand_new if car.mileage_km == 0 else (format_sar(car.mileage_km) ~ ' ' ~ t.km_unit) }}</span>
+            </div>
+
+            <hr class="car-divider">
+
+            <div class="car-footer">
+              <div class="car-price">
+                <span class="price-val">{{ format_sar(car.price) }}</span>
+                <span class="price-cur">{{ t.currency }}</span>
+              </div>
+              <div class="car-actions">
+                {% if car.status == 'Available' %}
+                <button
+                  type="button"
+                  class="btn btn-primary btn-sm"
+                  data-open-modal="sellModal"
+                  data-car-id="{{ car.car_id }}"
+                  data-car-price="{{ car.price }}"
+                >
+                  {{ t.sell_this_car }}
+                </button>
+                {% else %}
+                <a class="btn btn-secondary btn-sm" href="{{ url_for('sales') }}">{{ t.nav_sales }}</a>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <p>{{ t.empty_cars }}</p>
+        <a class="btn btn-secondary" href="{{ url_for('home') }}#showroom-stock">{{ t.finder_reset }}</a>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- Interactive Monthly Financing Estimator -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <h2>{{ t.calc_title }}</h2>
+          <p class="section-sub">{{ t.calc_sub }}</p>
+        </div>
+      </div>
+
+      <div class="calc-grid" data-financing-calc>
+        <div class="calc-controls">
+          <div class="field">
+            <label for="calc_car">{{ t.calc_vehicle }}</label>
+            <select id="calc_car" class="select" data-calc-car>
+              {% for car in available_cars or cars %}
+              <option value="{{ car.price|int }}">{{ car.brand }} {{ car.model }} {{ car.year }} — {{ format_sar(car.price) }} {{ t.currency }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="field">
+            <div class="range-head">
+              <label for="calc_down">{{ t.calc_down }}</label>
+              <span class="range-value num" data-calc-down-val>20%</span>
+            </div>
+            <input id="calc_down" type="range" min="10" max="50" step="5" value="20" data-calc-down>
+          </div>
+
+          <div class="field">
+            <label>{{ t.calc_term }}</label>
+            <div class="segmented" role="group" aria-label="{{ t.calc_term }}">
+              <button type="button" class="seg-btn num" data-calc-term="24">24 {{ t.calc_months }}</button>
+              <button type="button" class="seg-btn num" data-calc-term="36">36 {{ t.calc_months }}</button>
+              <button type="button" class="seg-btn num" data-calc-term="48">48 {{ t.calc_months }}</button>
+              <button type="button" class="seg-btn num is-active" data-calc-term="60">60 {{ t.calc_months }}</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="range-head">
+              <label for="calc_rate">{{ t.calc_rate }}</label>
+              <span class="range-value num" data-calc-rate-val>3.5%</span>
+            </div>
+            <input id="calc_rate" type="range" min="2.0" max="7.5" step="0.5" value="3.5" data-calc-rate>
+          </div>
+        </div>
+
+        <div class="calc-summary">
+          <div>
+            <div class="calc-monthly-label">{{ t.calc_monthly }}</div>
+            <div class="calc-monthly-num num" data-calc-monthly>1,540</div>
+            <div class="calc-monthly-unit">{{ t.currency }} / {{ t.calc_months if lang == 'en' else 'شهرياً' }}</div>
+          </div>
+
+          <div class="calc-ratio-bar" aria-hidden="true">
+            <div class="calc-ratio-fill" data-calc-bar></div>
+          </div>
+
+          <div class="calc-breakdown">
+            <div>
+              <div class="calc-item-label">{{ t.calc_financed }}</div>
+              <div class="calc-item-val num"><span data-calc-financed>78,400</span> {{ t.currency }}</div>
+            </div>
+            <div>
+              <div class="calc-item-label">{{ t.calc_total_payable }}</div>
+              <div class="calc-item-val num"><span data-calc-total>111,720</span> {{ t.currency }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+{% endblock %}

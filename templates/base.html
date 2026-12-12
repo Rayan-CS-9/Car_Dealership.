@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="{{ lang }}" dir="{{ dir }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      var s = localStorage.getItem("color-scheme");
+      if (s === "light" || s === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = s;
+      }
+    } catch (e) {}
+  </script>
+  <title>{% block title %}{{ t.page_title_home }}{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v=6) }}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-lockup" href="{{ url_for('home') }}">
+        <span class="brand-mark">
+          <img src="{{ url_for('static', filename='img/favicon.svg') }}" alt="" width="36" height="36">
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">{{ t.brand_name }}</span>
+          <span class="brand-sub">{{ t.brand_sub }}</span>
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a class="nav-link {{ 'is-active' if active_endpoint == 'home' else '' }}" href="{{ url_for('home') }}">{{ t.nav_showroom }}</a>
+        <a class="nav-link {{ 'is-active' if active_endpoint == 'inventory' else '' }}" href="{{ url_for('inventory') }}">{{ t.nav_inventory }}</a>
+        <a class="nav-link {{ 'is-active' if active_endpoint == 'sales' else '' }}" href="{{ url_for('sales') }}">{{ t.nav_sales }}</a>
+        <a class="nav-link {{ 'is-active' if active_endpoint == 'people' else '' }}" href="{{ url_for('people') }}">{{ t.nav_people }}</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="icon-btn theme-toggle" data-theme-toggle aria-label="{{ t.theme_label }}">
+          <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+        </button>
+
+        <a class="lang-link" href="{{ url_for('switch_lang', code_='en' if lang == 'ar' else 'ar') }}">{{ t.lang_switch }}</a>
+
+        {% if available_cars is defined and available_cars %}
+        <button type="button" class="btn btn-primary btn-sm header-cta-desktop" data-open-modal="sellModal">
+          {{ t.nav_sell_cta }}
+        </button>
+        {% endif %}
+
+        <button type="button" class="icon-btn mobile-menu-btn" data-open-modal="navDrawer" aria-label="Menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>{{ t.footer_tagline }}</strong>
+      </div>
+      <div class="footer-meta">
+        <span>{{ t.footer_location }}</span>
+        <span>{{ t.footer_credit }}</span>
+      </div>
+    </div>
+  </footer>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-stack" role="status" aria-live="polite">
+      {% for category, msg in messages %}
+      <div class="flash {{ 'is-error' if category == 'error' else '' }}">
+        <span>{{ msg }}</span>
+        <button type="button" class="flash-close" data-dismiss-flash aria-label="{{ t.cancel }}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% endwith %}
+
+  <!-- Mobile Navigation Drawer -->
+  <dialog id="navDrawer" class="modal nav-drawer" closedby="any" aria-label="Navigation">
+    <div class="modal-head">
+      <h2>{{ t.brand_name }}</h2>
+      <button type="button" class="icon-btn" data-close-modal aria-label="{{ t.cancel }}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+      </button>
+    </div>
+    <nav class="drawer-links">
+      <a class="{{ 'is-active' if active_endpoint == 'home' else '' }}" href="{{ url_for('home') }}">{{ t.nav_showroom }}</a>
+      <a class="{{ 'is-active' if active_endpoint == 'inventory' else '' }}" href="{{ url_for('inventory') }}">{{ t.nav_inventory }}</a>
+      <a class="{{ 'is-active' if active_endpoint == 'sales' else '' }}" href="{{ url_for('sales') }}">{{ t.nav_sales }}</a>
+      <a class="{{ 'is-active' if active_endpoint == 'people' else '' }}" href="{{ url_for('people') }}">{{ t.nav_people }}</a>
+    </nav>
+    {% if available_cars is defined and available_cars %}
+    <div class="modal-body">
+      <button type="button" class="btn btn-primary" data-close-modal data-open-modal="sellModal">{{ t.nav_sell_cta }}</button>
+    </div>
+    {% endif %}
+  </dialog>
+
+  <!-- Record Sale Modal -->
+  {% if available_cars is defined and customers is defined and employees is defined %}
+  <dialog id="sellModal" class="modal" closedby="any" aria-labelledby="sellModalTitle">
+    <form method="post" action="{{ url_for('action_sell') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="modal-head">
+        <div>
+          <h2 id="sellModalTitle">{{ t.modal_sell_title }}</h2>
+          <p>{{ t.modal_sell_sub }}</p>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal aria-label="{{ t.cancel }}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="sell_car_id">{{ t.field_vehicle }}</label>
+          <select id="sell_car_id" name="car_id" class="select" required>
+            {% for car in available_cars %}
+            <option value="{{ car.car_id }}" data-price="{{ car.price }}">
+              {{ car.brand }} {{ car.model }} ({{ car.year }}) — {{ format_sar(car.price) }} {{ t.currency }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="modal-grid-2">
+          <div class="field">
+            <label for="sell_customer_id">{{ t.field_customer }}</label>
+            <select id="sell_customer_id" name="customer_id" class="select" required>
+              {% for cu in customers %}
+              <option value="{{ cu.customer_id }}">{{ t_name(cu.name) }} (<bdi>{{ cu.phone }}</bdi>)</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="sell_emp_id">{{ t.field_employee }}</label>
+            <select id="sell_emp_id" name="emp_id" class="select" required>
+              {% for emp in employees %}
+              <option value="{{ emp.emp_id }}">{{ t_name(emp.name) }} · {{ t['role_' + emp.role] }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="modal-grid-2">
+          <div class="field">
+            <label for="sell_amount">{{ t.field_amount }}</label>
+            <input id="sell_amount" name="amount" type="number" min="1000" step="500" class="input input-ltr num" value="{{ available_cars[0].price|int if available_cars else 98000 }}" required>
+          </div>
+          <div class="field">
+            <label for="sell_method">{{ t.field_method }}</label>
+            <select id="sell_method" name="method" class="select" required>
+              <option value="Cash">{{ t.method_Cash }}</option>
+              <option value="Bank Transfer">{{ t['method_Bank Transfer'] }}</option>
+              <option value="Financing">{{ t.method_Financing }}</option>
+              <option value="Card">{{ t.method_Card }}</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-secondary" data-close-modal>{{ t.cancel }}</button>
+        <button type="submit" class="btn btn-primary">{{ t.submit_sale }}</button>
+      </div>
+    </form>
+  </dialog>
+  {% endif %}
+
+  {% block modals %}{% endblock %}
+
+  <script src="{{ url_for('static', filename='js/app.js', v=3) }}" defer></script>
+</body>
+</html>
